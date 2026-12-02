@@ -1,5 +1,9 @@
 name: Build s5-fel canary
 
+# Fully automatic, no secrets. Generates the S928X FEL patch series from
+# public repositories at runtime, applies it to canary 22-20261130, builds,
+# and uploads the image. May exceed GitHub runner disk/time limits.
+
 on:
   workflow_dispatch:
 
@@ -41,7 +45,7 @@ jobs:
                 media_modules*) repo=media_modules-aml ;;
                 *) continue ;;
               esac
-              git -C "$repo" apply "$p" || git -C "$repo" apply --3way "$p"
+              git -C "$repo" apply "$(realpath "$p")" || git -C "$repo" apply --3way "$(realpath "$p")"
             done
           done
 
@@ -66,7 +70,8 @@ jobs:
             $P/packages/mediacenter/kodi/patches/kodi-9903-dvfel-compose-the-hardware-decoded-el.patch \
             > ../s5fel.patch
           cd ..
-          git -C CoreELEC apply s5fel.patch
+          PATCH="$(realpath s5fel.patch)"
+          git -C CoreELEC apply "$PATCH"
           sed -i 's/ dvfel-aml mvcout-aml/ dvfel-aml/' CoreELEC/$P/devices/Amlogic-no/options
           sed -i 's/ edge264//' CoreELEC/$P/packages/mediacenter/kodi/package.mk
 
@@ -77,13 +82,13 @@ jobs:
           M=CoreELEC/projects/Amlogic-ce/packages/linux-drivers/amlogic/media_modules-aml/patches
           D=CoreELEC/projects/Amlogic-ce/packages/linux-drivers/amlogic/common_drivers/patches
           for p in "$K"/kodi-9900-dvfel-fel-composition.patch "$K"/kodi-9902-dvfel-el-decoder-on-all-cores.patch "$K"/kodi-9903-dvfel-compose-the-hardware-decoded-el.patch; do
-            git -C xbmc apply --3way "$p" || { echo "CONFLICT: $p"; exit 1; }
+            git -C xbmc apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
           for p in "$M"/0002-vdec-*.patch "$M"/media_modules-aml-9001-*.patch "$M"/media_modules-aml-900[3-8]-*.patch; do
-            git -C media_modules-aml apply --3way "$p" || { echo "CONFLICT: $p"; exit 1; }
+            git -C media_modules-aml apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
           for p in "$D"/0001-hdmitx21-*.patch; do
-            git -C common_drivers apply --3way "$p" || { echo "CONFLICT: $p"; exit 1; }
+            git -C common_drivers apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
 
       - name: Build image
