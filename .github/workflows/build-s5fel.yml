@@ -28,27 +28,6 @@ jobs:
             git -C $r checkout "$BASE"
           done
 
-      - name: Apply canary feature series
-        run: |
-          set -euo pipefail
-          order="fixes menu-playback av-sync screen-capture fel-playback dv-output mode-switch-time seamless-playlist passthrough-continuity dvd-menus canary-only"
-          for feature in $order; do
-            [ -d "series/series/22/$feature" ] || continue
-            echo "== $feature"
-            find "series/series/22/$feature" -mindepth 2 -name '*.patch' -type f | sort | while read -r p; do
-              rel="${p#series/series/22/$feature/}"
-              sub="${rel%%/*}"
-              case "$sub" in
-                coreelec) repo=CoreELEC ;;
-                kodi*) repo=xbmc ;;
-                common_drivers) repo=common_drivers ;;
-                media_modules*) repo=media_modules-aml ;;
-                *) continue ;;
-              esac
-              git -C "$repo" apply "$(realpath "$p")" || git -C "$repo" apply --3way "$(realpath "$p")"
-            done
-          done
-
       - name: Generate and apply s5-fel core
         run: |
           set -euo pipefail
