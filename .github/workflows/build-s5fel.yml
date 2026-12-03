@@ -127,6 +127,8 @@ jobs:
             fi
           done
           for p in "$M"/0002-vdec-*.patch "$M"/media_modules-aml-9001-*.patch "$M"/media_modules-aml-900[3-8]-*.patch; do
+                      case "$p" in *0002-vdec-*) echo "skip 0002: canary already has vdec fix"; continue ;; esac
+
             git -C media_modules-aml apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
           for p in "$D"/0001-hdmitx21-*.patch; do
