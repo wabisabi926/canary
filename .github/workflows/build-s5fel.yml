@@ -127,23 +127,30 @@ jobs:
             fi
           done
           for p in "$M"/0002-vdec-*.patch "$M"/media_modules-aml-9001-*.patch "$M"/media_modules-aml-900[3-8]-*.patch; do
-                      case "$p" in *0002-vdec-*) echo "skip 0002: canary already has vdec fix"; continue ;; esac
-
+            case "$p" in *0002-vdec-*) echo "skip 0002: canary already has vdec fix"; continue ;; esac
             git -C media_modules-aml apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
           for p in "$D"/0001-hdmitx21-*.patch; do
             git -C common_drivers apply --3way "$(realpath "$p")" || { echo "CONFLICT: $p"; exit 1; }
           done
 
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          sudo apt-get clean
+          df -h
+
       - name: Build image
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/CoreELEC:/build" -w /build \
-            coreelec/build:latest bash -lc \
-            'PROJECT=Amlogic-ce DEVICE=Amlogic-no ARCH=aarch64 ./build.sh'
-          mkdir -p out
-          cp CoreELEC/target/*.tar out/
-          (cd out && sha256sum *.tar > sha256.txt)
+          sudo apt-get update
+          sudo apt-get install -y build-essential git python3
+          cd CoreELEC
+          PROJECT=Amlogic-ce DEVICE=Amlogic-no ARCH=aarch64 make
+          mkdir -p ../out
+          cp target/*.tar ../out/
+          (cd ../out && sha256sum *.tar > sha256.txt)
 
       - name: Upload image
         uses: actions/upload-artifact@v4
